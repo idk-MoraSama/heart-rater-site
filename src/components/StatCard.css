@@ -1,0 +1,7 @@
+.stat-card { align-items: flex-start; background: #0b2738c9; border: 1px solid #1a4653; border-radius: 8px; display: flex; gap: 16px; padding: 20px; }
+.stat-icon { align-items: center; border-radius: 6px; display: flex; font-size: 19px; height: 40px; justify-content: center; width: 40px; }
+.stat-icon.green { background: #5de1b21a; color: #5de1b2; } .stat-icon.amber { background: #f3b7591a; color: #f3b759; }
+.stat-card p { color: #7798a1; font-size: 11px; margin-bottom: 8px; }
+.stat-value { color: #eff9f7; font-family: 'DM Mono', monospace; font-size: 24px; letter-spacing: -.06em; }
+.stat-value small { color: #7798a1; font-family: 'Manrope', sans-serif; font-size: 10px; letter-spacing: 0; margin-left: 6px; }
+.stat-note { display: block; font-family: 'DM Mono', monospace; font-size: 9px; margin-top: 8px; } .stat-note.green { color: #5de1b2; } .stat-note.amber { color: #f3b759; }

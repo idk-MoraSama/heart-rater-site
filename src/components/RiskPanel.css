@@ -1,0 +1,9 @@
+.risk-panel { background: #0b2738c9; border: 1px solid #1a4653; border-radius: 8px; padding: 26px; }
+.panel-top { align-items: flex-start; display: flex; justify-content: space-between; }
+.panel-top h2 { color: #edf7f5; font-size: 19px; letter-spacing: -.03em; margin: 8px 0 0; }
+.risk-badge { border-radius: 3px; font-family: 'DM Mono', monospace; font-size: 9px; padding: 6px 8px; text-transform: uppercase; } .risk-badge.low { background: #5de1b21a; color: #5de1b2; } .risk-badge.moderate { background: #f3b7591a; color: #f3b759; } .risk-badge.high { background: #f266681a; color: #f26668; }
+.risk-score { align-items: baseline; display: flex; margin: 38px 0 18px; } .risk-score strong { color: #f1faf8; font-family: 'DM Mono', monospace; font-size: 64px; font-weight: 400; letter-spacing: -.12em; line-height: .8; } .risk-score span { color: #668a94; font-family: 'DM Mono', monospace; font-size: 12px; margin-left: 10px; }
+.risk-meter { background: #183c49; border-radius: 99px; height: 6px; overflow: hidden; } .risk-meter span { background: linear-gradient(90deg, #5de1b2, #f3b759, #f26668); border-radius: inherit; display: block; height: 100%; }
+.meter-labels { color: #658692; display: flex; font-family: 'DM Mono', monospace; font-size: 9px; justify-content: space-between; margin-top: 8px; }
+.risk-explanation { color: #80a1a8; font-size: 12px; line-height: 1.7; margin: 30px 0 24px; } .risk-explanation b { color: #b5d5d2; font-weight: 600; }
+.assessment-foot { border-top: 1px solid #1b414d; color: #61828d; display: flex; font-family: 'DM Mono', monospace; font-size: 10px; justify-content: space-between; padding-top: 16px; } .assessment-foot b { color: #5de1b2; font-weight: 400; }

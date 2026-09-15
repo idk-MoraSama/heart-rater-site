@@ -1,0 +1,8 @@
+.topbar { align-items: center; border-bottom: 1px solid #173846; display: flex; justify-content: space-between; padding: 20px clamp(24px, 4vw, 68px); }
+.brand { align-items: center; color: #eefafa; display: flex; font-size: 18px; font-weight: 800; letter-spacing: -.04em; }
+.brand > span:last-child > span { color: #5de1b2; }
+.brand-mark { align-items: center; background: #5de1b2; border-radius: 8px; color: #082235; display: inline-flex; font-size: 15px; height: 28px; justify-content: center; margin-right: 9px; transform: rotate(10deg); width: 28px; }
+.topbar-right { align-items: center; display: flex; gap: 20px; }
+.prototype-tag { color: #72929d; font-family: 'DM Mono', monospace; font-size: 10px; text-transform: uppercase; }
+.avatar { align-items: center; background: #1e4351; border: 1px solid #356471; border-radius: 50%; color: #bce8df; display: flex; font-family: 'DM Mono', monospace; font-size: 10px; height: 32px; justify-content: center; width: 32px; }
+@media (max-width: 560px) { .prototype-tag { display: none; } }

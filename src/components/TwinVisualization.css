@@ -1,0 +1,17 @@
+.twin-panel { background: #081d2d; border: 1px solid #1a4653; border-radius: 8px; overflow: hidden; }
+.twin-header { align-items: flex-start; display: flex; justify-content: space-between; padding: 26px 26px 0; } .twin-header h2 { color: #edf7f5; font-size: 19px; letter-spacing: -.03em; margin: 8px 0 0; }
+.live-label { color: #5de1b2; font-family: 'DM Mono', monospace; font-size: 9px; text-transform: uppercase; } .live-label i { background: #5de1b2; border-radius: 50%; display: inline-block; height: 6px; margin-right: 6px; width: 6px; }
+.twin-stage { background: radial-gradient(ellipse at center, #0d3c4b 0, #082333 45%, #071b2b 78%); height: 282px; margin-top: 18px; overflow: hidden; position: relative; }
+.twin-stage::after { background: linear-gradient(90deg, transparent, #5de1b212, transparent); content: ''; height: 1px; left: 0; position: absolute; top: 50%; width: 100%; }
+.scan-ring { border: 1px solid #4acba055; border-radius: 50%; left: 50%; position: absolute; top: 51%; transform: translate(-50%, -50%); } .ring-one { height: 205px; width: 205px; } .ring-two { border-color: #4acba022; height: 280px; width: 280px; }
+.body-wire { height: 245px; left: 50%; position: absolute; top: 20px; transform: translateX(-50%); width: 116px; }
+.body-head { border: 2px solid #67edc4; border-radius: 50%; box-shadow: 0 0 12px #5de1b2; height: 42px; left: 37px; position: absolute; top: 0; width: 42px; }
+.body-neck { border-left: 2px solid #67edc4; border-right: 2px solid #67edc4; height: 15px; left: 49px; position: absolute; top: 39px; width: 18px; }
+.body-torso { border: 2px solid #67edc4; border-radius: 45% 45% 12% 12%; height: 92px; left: 19px; position: absolute; top: 50px; width: 78px; }
+.body-arm { border-left: 2px solid #67edc4; height: 100px; position: absolute; top: 59px; width: 30px; } .body-arm.left { border-radius: 100% 0 0; left: 17px; transform: rotate(15deg); } .body-arm.right { border-radius: 0 100% 0 0; right: 17px; transform: rotate(-15deg); }
+.body-leg { border-left: 2px solid #67edc4; height: 110px; position: absolute; top: 137px; width: 30px; } .body-leg.left { left: 38px; transform: rotate(4deg); } .body-leg.right { right: 38px; transform: rotate(-4deg); }
+.body-pulse { animation: pulse 1.8s infinite; background: #f26668; border: 3px solid #0b2738; border-radius: 50%; box-shadow: 0 0 15px #f26668; height: 13px; left: 52px; position: absolute; top: 86px; width: 13px; }
+@keyframes pulse { 50% { box-shadow: 0 0 26px #f26668; transform: scale(1.15); } }
+.callout { background: #092438cc; border-left: 1px solid #5de1b2; color: #729aa3; font-family: 'DM Mono', monospace; font-size: 9px; padding: 7px 9px; position: absolute; } .callout b { color: #d0e8e5; display: block; font-weight: 400; margin-top: 3px; } .callout-heart { left: 12%; top: 35%; } .callout-balance { right: 8%; top: 64%; }
+.axis { color: #46747e; font-family: 'DM Mono', monospace; font-size: 8px; position: absolute; } .axis-x { bottom: 15px; right: 25px; } .axis-y { right: 50%; top: 15px; }
+.twin-meta { color: #628791; display: flex; font-family: 'DM Mono', monospace; font-size: 9px; justify-content: space-between; padding: 14px 26px 17px; } .twin-meta b { color: #afd2cd; font-weight: 400; } .meta-dot { border-radius: 50%; display: inline-block; height: 6px; margin-right: 6px; width: 6px; } .meta-dot.green { background: #5de1b2; }
