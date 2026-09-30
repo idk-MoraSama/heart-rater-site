@@ -209,10 +209,15 @@ C:/Python314/python.exe -m pip install -r backend/requirements.txt
 
 ## 14. NHANES Data Pipeline
 
-Added a reproducible cleaner at `data/prepare_nhanes.py` for adult NHANES 1999-2018 joined to the
-CDC 2019 public-use linked mortality files. It downloads official XPT and fixed-width source files
-into ignored raw-data folders, standardizes the core HealthTwin fields, preserves survey weights and
-design variables, creates a binary mortality outcome, and writes complete-case/model-ready outputs.
+Added a reproducible cleaner at `data/prepare_nhanes.py` for NHANES 2007-2018 joined to the CDC
+2019 public-use linked mortality files. It downloads official XPT and fixed-width source files into
+ignored raw-data folders, retains only mortality-eligible adults, and writes one compact, complete-case
+dataset whose predictors match the HealthTwin web inputs where NHANES has a compatible field.
+
+The final dataset contains age, gender, glucose, cholesterol, height, weight, systolic and diastolic
+pressure, exercise days, smoking status, derived BMI and pulse pressure, and the crucial `died`/survival
+outcome plus examination follow-up months. The web app's generic family-history field is not fabricated,
+because the downloaded NHANES modules do not provide a compatible generic measure.
 
 Run it with:
 

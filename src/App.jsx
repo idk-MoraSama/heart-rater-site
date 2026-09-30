@@ -5,8 +5,6 @@ import ChatSidebar from './components/ChatSidebar.jsx'
 import StatCard from './components/StatCard.jsx'
 import RiskPanel from './components/RiskPanel.jsx'
 import TwinVisualization from './components/TwinVisualization.jsx'
-import TreatmentSimulator from './components/TreatmentSimulator.jsx'
-import RiskTrend from './components/RiskTrend.jsx'
 import Recommendations from './components/Recommendations.jsx'
 import PossibleConditions from './components/PossibleConditions.jsx'
 
@@ -48,7 +46,6 @@ const initialResults = {
 function App() {
   const [draftProfile, setDraftProfile] = useState(initialProfile)
   const [confirmedProfile, setConfirmedProfile] = useState(initialProfile)
-  const [treatment, setTreatment] = useState({ medication: 'None', therapy: 'None' })
   const [results, setResults] = useState(initialResults)
   const [requestState, setRequestState] = useState('ready')
 
@@ -60,7 +57,7 @@ function App() {
     setRequestState('submitting')
     try {
       const response = await fetch('http://localhost:8000/api/analyze', {
-        body: JSON.stringify({ profile: draftProfile, treatment }),
+        body: JSON.stringify({ profile: draftProfile }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
       })
@@ -98,13 +95,11 @@ function App() {
           </div>
 
           <PossibleConditions conditions={results.possibleConditions} />
-          <TreatmentSimulator treatment={treatment} onChange={setTreatment} prediction={results.treatment} />
-          <RiskTrend {...results.trend} />
           <Recommendations recommendations={results.recommendations} />
 
           <footer className="app-footer">HealthTwin is an educational prototype, not a validated clinical tool or medical advice.</footer>
         </main>
-        <ChatSidebar profile={confirmedProfile} treatment={treatment} results={results} />
+        <ChatSidebar profile={confirmedProfile} results={results} />
       </div>
     </div>
   )

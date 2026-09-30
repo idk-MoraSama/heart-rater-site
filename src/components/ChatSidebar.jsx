@@ -15,9 +15,9 @@ const starterMessages = [
   },
 ]
 
-const quickPrompts = ['Explain my score', 'What should I focus on?', 'How does treatment work?']
+const quickPrompts = ['Explain my score', 'What should I focus on?', 'What affects my score?']
 
-function ChatSidebar({ profile, treatment, results }) {
+function ChatSidebar({ profile, results }) {
   const [messages, setMessages] = useState(starterMessages)
   const [draft, setDraft] = useState('')
   const [isSending, setIsSending] = useState(false)
@@ -37,7 +37,7 @@ function ChatSidebar({ profile, treatment, results }) {
     setIsSending(true)
     try {
       const response = await fetch('http://localhost:8000/api/chat', {
-        body: JSON.stringify({ message: trimmed, history, profile, treatment, results }),
+        body: JSON.stringify({ message: trimmed, history, profile, results }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
       })

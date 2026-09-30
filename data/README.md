@@ -1,12 +1,20 @@
-# NHANES Cleaning Pipeline
+# HealthTwin mortality dataset
 
-This folder contains a reproducible cleaner for adult NHANES 1999-2018 data joined to the CDC 2019 public-use linked mortality files.
+`prepare_nhanes.py` downloads and cleans the official CDC NHANES 2007-2018 survey modules and joins them to the CDC 2019 public-use linked mortality files.
 
-## Source
+The final dataset is deliberately compact. It has only the factors collected by the web app that NHANES can represent, two derived measures, and the mortality outcome:
 
-- CDC NHANES: https://wwwn.cdc.gov/nchs/nhanes/
-- CDC public-use linked mortality files: https://www.cdc.gov/nchs/data-linkage/mortality-public.htm
-- The pipeline downloads official XPT survey modules and fixed-width mortality files into `data/raw/`.
+- Inputs: `age`, `gender`, `glucose`, `cholesterol`, `height`, `weight`, `systolic`, `diastolic`, `exercise_days`, and `smoker`
+- Derived: `bmi` and `pulse_pressure`
+- Outcome: `died` (`1` = died, `0` = survived), `vital_status`, and `follow_up_months`
+
+`familyHistory` is collected by the web app but is intentionally absent: the downloaded NHANES modules do not provide a compatible generic family-history field, so the pipeline does not invent one.
+
+Only adults eligible for mortality linkage (`ELIGSTAT = 1`) are retained. The outcome comes from `MORTSTAT`; follow-up months from the examination date are included so future modeling can use an appropriate fixed horizon or survival analysis.
+
+Rows outside the web form's accepted numeric ranges are excluded, so every final predictor row can be supplied to the current backend without a validation error.
+
+2007-2018 is used because it is the common period with the full app-compatible questionnaire and lab variables. Earlier cycles are not suitable for this final schema because the required glucose, cholesterol, or comparable activity fields are not consistently present.
 
 ## Run
 
@@ -17,22 +25,15 @@ C:/Python314/python.exe -m pip install -r data/requirements.txt
 C:/Python314/python.exe data/prepare_nhanes.py
 ```
 
-Use `--force` to redownload source files.
+Use `--force` only to delete all cached `data/raw/` and `data/processed/` files and redownload them from CDC:
+
+```powershell
+C:/Python314/python.exe data/prepare_nhanes.py --force
+```
 
 ## Outputs
 
-- `data/processed/nhanes_adults_1999_2018_clean.csv`: all adult rows after joining and standardization, including missingness.
-- `data/processed/nhanes_adults_1999_2018_model_ready.csv`: complete cases across the core predictor fields.
-- `data/processed/nhanes_cleaning_report.json`: row counts, death count, columns, and missingness report.
+- `data/processed/nhanes_web_inputs_mortality_2007_2018.csv`
+- `data/processed/nhanes_web_inputs_mortality_report.json`
 
-## Cleaning decisions
-
-- Restricts the cohort to adults aged 18 and older.
-- Converts NHANES missing-value codes to nulls for modeled variables.
-- Averages available blood-pressure readings within each participant.
-- Standardizes units and field names across cycles.
-- Preserves exam/interview weights, strata, and PSU/cluster identifiers.
-- Creates a binary `died` outcome from the public mortality status field.
-- Keeps both a missingness-preserving table and a complete-case modeling table.
-
-The dataset is for educational research and prototyping. It must not be used as a clinical calculator without appropriate epidemiological validation, survey-weighted analysis, calibration, and expert review.
+The dataset is for educational research and prototyping. It is not a validated clinical calculator and must not be connected to user-facing medical predictions without epidemiological review, survey-aware validation, calibration, and expert review.
