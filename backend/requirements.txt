@@ -2,3 +2,7 @@ fastapi
 uvicorn[standard]
 httpx
 python-dotenv
+joblib
+pandas
+scikit-learn
+lightgbm

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { getApiErrorMessage } from '../apiErrors.js'
 import './ChatSidebar.css'
 
 const starterMessages = [
@@ -17,7 +18,7 @@ const starterMessages = [
 
 const quickPrompts = ['Explain my score', 'What should I focus on?', 'What affects my score?']
 
-function ChatSidebar({ profile, results }) {
+function ChatSidebar({ profile, results, treatment }) {
   const [messages, setMessages] = useState(starterMessages)
   const [draft, setDraft] = useState('')
   const [isSending, setIsSending] = useState(false)
@@ -37,15 +38,16 @@ function ChatSidebar({ profile, results }) {
     setIsSending(true)
     try {
       const response = await fetch('http://localhost:8000/api/chat', {
-        body: JSON.stringify({ message: trimmed, history, profile, results }),
+        body: JSON.stringify({ message: trimmed, history, profile, results, treatment }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
       })
-      if (!response.ok) throw new Error('Chat request failed.')
+      if (!response.ok) throw new Error(await getApiErrorMessage(response, 'Chat request failed'))
       const data = await response.json()
       setMessages((current) => [...current, { id: Date.now() + 1, sender: 'assistant', text: data.reply }])
-    } catch {
-      setMessages((current) => [...current, { id: Date.now() + 1, sender: 'assistant', text: 'I could not reach the HealthTwin assistant. Check that the backend is running and Gemini is configured.' }])
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to reach the HealthTwin assistant.'
+      setMessages((current) => [...current, { id: Date.now() + 1, sender: 'assistant', text: `Request failed: ${message}` }])
     } finally {
       setIsSending(false)
     }

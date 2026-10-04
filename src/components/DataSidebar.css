@@ -19,5 +19,9 @@
 .sidebar-status b, .sidebar-status small { display: block; }
 .sidebar-status b { color: #b7d9d5; font-size: 10px; font-weight: 600; }
 .sidebar-status small { color: #63909a; font-family: 'DM Mono', monospace; font-size: 9px; margin-top: 3px; }
+.sidebar-status.has-error { background: #351f2a; border-color: #8e4149; }
+.sidebar-status.has-error .status-check { background: #f26668; color: #24131a; }
+.sidebar-status.has-error b { color: #ffc1bd; }
+.request-error { background: #351f2a; border: 1px solid #8e4149; border-radius: 5px; color: #ffc1bd; font-size: 11px; line-height: 1.5; margin: 12px 0 0; padding: 10px; }
 @media (max-width: 1050px) { .data-sidebar { border-bottom: 1px solid #173846; border-right: 0; min-height: auto; padding: 25px 24px; } .input-group { display: grid; gap: 0 18px; grid-template-columns: repeat(3, 1fr); } .input-group h3 { grid-column: 1 / -1; } .sidebar-status { max-width: 240px; } }
 @media (max-width: 680px) { .input-group { display: block; } }

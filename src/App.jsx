@@ -7,6 +7,7 @@ import RiskPanel from './components/RiskPanel.jsx'
 import TwinVisualization from './components/TwinVisualization.jsx'
 import Recommendations from './components/Recommendations.jsx'
 import PossibleConditions from './components/PossibleConditions.jsx'
+import { getApiErrorMessage } from './apiErrors.js'
 
 const initialProfile = {
   age: 35,
@@ -20,6 +21,11 @@ const initialProfile = {
   diastolic: 80,
   exerciseDays: 3,
   smoker: 'Non-smoker',
+}
+
+const initialTreatment = {
+  medication: 'None',
+  therapy: 'None',
 }
 
 const initialResults = {
@@ -48,6 +54,7 @@ function App() {
   const [confirmedProfile, setConfirmedProfile] = useState(initialProfile)
   const [results, setResults] = useState(initialResults)
   const [requestState, setRequestState] = useState('ready')
+  const [requestError, setRequestError] = useState('')
 
   function updateDraftProfile(key, value) {
     setDraftProfile((current) => ({ ...current, [key]: value }))
@@ -55,18 +62,24 @@ function App() {
 
   async function confirmProfile() {
     setRequestState('submitting')
+    setRequestError('')
     try {
       const response = await fetch('http://localhost:8000/api/analyze', {
-        body: JSON.stringify({ profile: draftProfile }),
+        body: JSON.stringify({ profile: draftProfile, treatment: initialTreatment }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
       })
-      if (!response.ok) throw new Error('The analysis request failed.')
+      if (!response.ok) {
+        setRequestError(await getApiErrorMessage(response, 'Analysis request failed'))
+        setRequestState(response.status === 422 ? 'validation-error' : 'error')
+        return
+      }
       setResults(await response.json())
       setConfirmedProfile({ ...draftProfile })
       setRequestState('ready')
-    } catch {
-      setRequestState('error')
+    } catch (error) {
+      setRequestError(error instanceof Error ? error.message : 'Unable to connect to the analysis service.')
+      setRequestState('connection-error')
     }
   }
 
@@ -74,7 +87,7 @@ function App() {
     <div className="app-shell">
       <Header />
       <div className="app-layout">
-        <DataSidebar profile={draftProfile} onChange={updateDraftProfile} onConfirm={confirmProfile} requestState={requestState} />
+        <DataSidebar profile={draftProfile} onChange={updateDraftProfile} onConfirm={confirmProfile} requestState={requestState} requestError={requestError} />
         <main className="main-content">
           <section className="page-intro">
             <div>
@@ -99,7 +112,7 @@ function App() {
 
           <footer className="app-footer">HealthTwin is an educational prototype, not a validated clinical tool or medical advice.</footer>
         </main>
-        <ChatSidebar profile={confirmedProfile} results={results} />
+        <ChatSidebar profile={confirmedProfile} results={results} treatment={initialTreatment} />
       </div>
     </div>
   )

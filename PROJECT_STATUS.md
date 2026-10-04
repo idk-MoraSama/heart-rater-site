@@ -63,22 +63,14 @@ Removed health and treatment calculations from React, including:
 
 The frontend now renders a backend-shaped results object.
 
-## 6. Formula-Based Backend Calculations
-
-The backend now calculates results in `backend/main.py` using transparent Python formulas.
+## 6. Backend Calculations
 
 - BMI from height and weight
 - Blood pressure display and status tone
 - Glucose display and status tone
-- Cholesterol contribution to the risk score
-- Age contribution to the risk score
-- BMI contribution to the risk score
-- Blood pressure contribution to the risk score
-- Glucose contribution to the risk score
-- Smoking contribution to the risk score
-- Family-history contribution to the risk score
-- Exercise contribution to the risk score
-- Bounded risk score from 0 to 100
+- Risk score from `model/death_risk_model.pkl` via `model/predictor.py`
+- UI profile mapping and derived BMI and pulse pressure model features
+- Model probability converted to the dashboard's 0-to-100 score
 - Low, moderate, and high risk labels
 - Treatment scenario profile changes
 - Simulated treatment risk score
