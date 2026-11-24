@@ -136,7 +136,47 @@ Return JSON only in exactly this shape:
     payload = {
         "system_instruction": {"parts": [{"text": "You are a cautious health education assistant. Return only valid JSON. Never diagnose or prescribe."}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1600, "responseMimeType": "application/json"},
+        "generationConfig": {
+            "temperature": 0.1,
+            "maxOutputTokens": 2500,
+            "responseMimeType": "application/json",
+            "responseSchema": {
+                "type": "OBJECT",
+                "properties": {
+                    "recommendations": {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "title": {"type": "STRING"},
+                                "description": {"type": "STRING"},
+                            },
+                            "required": ["title", "description"],
+                        },
+                    },
+                    "possible_conditions": {
+                        "type": "OBJECT",
+                        "properties": {
+                            "conditions": {
+                                "type": "ARRAY",
+                                "items": {
+                                    "type": "OBJECT",
+                                    "properties": {
+                                        "name": {"type": "STRING"},
+                                        "percentage": {"type": "NUMBER"},
+                                        "reason": {"type": "STRING"},
+                                        "next_step": {"type": "STRING"},
+                                    },
+                                    "required": ["name", "percentage", "reason", "next_step"],
+                                },
+                            },
+                        },
+                        "required": ["conditions"],
+                    },
+                },
+                "required": ["recommendations", "possible_conditions"],
+            },
+        },
     }
     model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -144,15 +184,23 @@ Return JSON only in exactly this shape:
         async with httpx.AsyncClient(timeout=30) as client:
             response = await client.post(endpoint, params={"key": api_key}, json=payload)
             if response.is_error:
-                logger.error("Gemini analysis returned HTTP %s", response.status_code)
-                raise HTTPException(
-                    status_code=502,
-                    detail=f"Gemini analysis failed with status {response.status_code}. Check the backend Gemini configuration and try again.",
-                )
+              logger.error(
+                  "Gemini analysis returned HTTP %s: %s",
+                  response.status_code,
+                  response.text
+              )
+
+              raise HTTPException(
+                  status_code=502,
+                  detail=f"Gemini analysis failed with status {response.status_code}."
+              )
             response.raise_for_status()
             data = response.json()
 
-        text = "".join(part.get("text", "") for part in data["candidates"][0]["content"]["parts"]).strip()
+        candidate = data["candidates"][0]
+        if candidate.get("finishReason") == "MAX_TOKENS":
+            raise ValueError("Gemini response exceeded the configured output token limit.")
+        text = "".join(part.get("text", "") for part in candidate["content"]["parts"]).strip()
         text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text).strip()
         json_start = text.find("{")
         if json_start < 0:
