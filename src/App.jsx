@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import Header from './components/Header.jsx'
 import DataSidebar from './components/DataSidebar.jsx'
 import ChatSidebar from './components/ChatSidebar.jsx'
@@ -8,6 +8,8 @@ import TwinVisualization from './components/TwinVisualization.jsx'
 import Recommendations from './components/Recommendations.jsx'
 import PossibleConditions from './components/PossibleConditions.jsx'
 import { getApiErrorMessage } from './apiErrors.js'
+
+const CohortComparisons = lazy(() => import('./components/CohortComparisons.jsx'))
 
 const initialProfile = {
   age: 35,
@@ -55,6 +57,8 @@ function App() {
   const [results, setResults] = useState(initialResults)
   const [requestState, setRequestState] = useState('ready')
   const [requestError, setRequestError] = useState('')
+  const comparisons = results.comparisons?.metrics ?? []
+  const findComparison = (key) => comparisons.find((comparison) => comparison.key === key)
 
   function updateDraftProfile(key, value) {
     setDraftProfile((current) => ({ ...current, [key]: value }))
@@ -99,14 +103,22 @@ function App() {
           </section>
 
           <section className="stats-grid" aria-label="Current measurements">
-            {Object.values(results.measurements).map((measurement) => <StatCard key={measurement.unit} {...measurement} />)}
+            {Object.entries(results.measurements).map(([key, measurement]) => {
+              const positions = key === 'bloodPressure'
+                ? [findComparison('systolic'), findComparison('diastolic')].filter(Boolean)
+                : [findComparison(key)].filter(Boolean)
+              return <StatCard key={measurement.unit} {...measurement} positions={positions} />
+            })}
           </section>
 
           <div className="dashboard-grid">
-            <RiskPanel {...results.risk} />
+            <RiskPanel {...results.risk} comparison={findComparison('model_score')} />
             <TwinVisualization {...results.twin} />
           </div>
 
+          <Suspense fallback={<p className="cohort-placeholder">Loading comparison charts...</p>}>
+            <CohortComparisons comparisons={results.comparisons} />
+          </Suspense>
           <PossibleConditions conditions={results.possibleConditions} />
           <Recommendations recommendations={results.recommendations} />
 

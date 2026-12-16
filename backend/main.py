@@ -3,9 +3,11 @@ import json
 import logging
 import re
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Literal
 
 import httpx
+import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -16,6 +18,22 @@ from model.predictor import predict_risk
 logger = logging.getLogger("uvicorn.error")
 
 load_dotenv()
+
+REFERENCE_COHORT_FILE = Path(__file__).resolve().parents[1] / "data" / "nhanes_reference_scores.csv"
+if not REFERENCE_COHORT_FILE.is_file():
+    raise FileNotFoundError(
+        f"Precomputed NHANES reference data not found at {REFERENCE_COHORT_FILE}. "
+        "Run `python -m data.score_nhanes` from the project root."
+    )
+REFERENCE_COHORT = pd.read_csv(REFERENCE_COHORT_FILE)
+REQUIRED_REFERENCE_COLUMNS = {
+    "age", "bmi", "glucose", "cholesterol", "systolic", "diastolic", "model_score",
+}
+missing_reference_columns = REQUIRED_REFERENCE_COLUMNS.difference(REFERENCE_COHORT.columns)
+if missing_reference_columns:
+    raise ValueError(
+        f"Precomputed NHANES reference data is missing columns: {sorted(missing_reference_columns)}"
+    )
 
 class ProfileInput(BaseModel):
     age: int = Field(ge=18, le=90)
@@ -43,9 +61,27 @@ class ChatRequest(BaseModel):
     profile: ProfileInput
     results: dict[str, Any]
 
+RecommendationCategory = Literal[
+    "physical_activity",
+    "smoking",
+    "weight",
+    "blood_pressure",
+    "blood_glucose",
+    "cholesterol",
+    "routine_care",
+    "general",
+]
+
+ConditionCategory = Literal[
+    "hypertension",
+    "dysglycemia",
+    "dyslipidemia",
+    "obesity",
+]
+
 class PossibleCondition(BaseModel):
+    category: ConditionCategory
     name: str = Field(min_length=1, max_length=120)
-    percentage: float = Field(ge=0, le=100)
     reason: str = Field(min_length=1, max_length=500)
     next_step: str = Field(min_length=1, max_length=300)
 
@@ -53,11 +89,12 @@ class PossibleConditionsResponse(BaseModel):
     conditions: list[PossibleCondition] = Field(default_factory=list, max_length=3)
 
 class Recommendation(BaseModel):
+    category: RecommendationCategory
     title: str = Field(min_length=1, max_length=120)
     description: str = Field(min_length=1, max_length=500)
 
 class PersonalizedAnalysisResponse(BaseModel):
-    recommendations: list[Recommendation] = Field(min_length=1, max_length=5)
+    recommendations: list[Recommendation] = Field(min_length=1, max_length=3)
     possible_conditions: PossibleConditionsResponse
 
 def calculate_risk(profile: ProfileInput) -> float:
@@ -89,6 +126,93 @@ def risk_details(score: float) -> tuple[str, str]:
 def measurement_tone(is_healthy: bool) -> tuple[str, str]:
     return ("green", "Healthy baseline") if is_healthy else ("amber", "Worth monitoring")
 
+def build_comparisons(
+    profile: ProfileInput,
+    bmi: float,
+    current_risk: float,
+    cohort: pd.DataFrame,
+) -> dict[str, Any]:
+    age_lower = max(18, profile.age - 5)
+    age_upper = min(80, profile.age + 5)
+    if age_lower >= 80:
+        peers = cohort[cohort["age"].eq(80)]
+        age_label = "80+ (age top-coded)"
+        age_note = "NHANES groups everyone aged 80 and older together, so the exact ±5-year group and model-score comparison are unavailable."
+    else:
+        peers = cohort[cohort["age"].between(age_lower, age_upper)]
+        age_label = (
+            f"Ages {age_lower}–80+*"
+            if age_upper == 80
+            else f"Ages {age_lower}–{age_upper}"
+        )
+        age_note = (
+            "The age-80 records include everyone aged 80 and older; the model-score comparison is omitted for this group."
+            if age_upper == 80
+            else ""
+        )
+
+    if peers.empty:
+        raise ValueError(f"No NHANES reference records are available for {age_label}.")
+
+    metrics = [
+        ("bmi", "BMI", "BMI", bmi),
+        ("glucose", "Fasting glucose", "mg/dL", float(profile.glucose)),
+        ("cholesterol", "Total cholesterol", "mg/dL", float(profile.cholesterol)),
+        ("systolic", "Systolic pressure", "mmHg", float(profile.systolic)),
+        ("diastolic", "Diastolic pressure", "mmHg", float(profile.diastolic)),
+    ]
+    if profile.age <= 80 and age_upper < 80:
+        metrics.append(("model_score", "Model score", "%", current_risk))
+
+    comparisons = []
+    for column, label, unit, user_value in metrics:
+        values = pd.to_numeric(peers[column], errors="coerce").dropna()
+        if values.empty:
+            raise ValueError(f"No reference values are available for {label} in {age_label}.")
+
+        minimum = float(values.min())
+        maximum = float(values.max())
+        bin_count = 10
+        if maximum > minimum:
+            bin_width = (maximum - minimum) / bin_count
+            counts = [0] * bin_count
+            for value in values:
+                index = min(int((float(value) - minimum) / bin_width), bin_count - 1)
+                counts[index] += 1
+            bins = [
+                {
+                    "value": minimum + (index + 0.5) * bin_width,
+                    "count": count,
+                }
+                for index, count in enumerate(counts)
+            ]
+        else:
+            bins = [{"value": minimum, "count": len(values)}]
+
+        average = float(values.mean())
+        chart_minimum = min(minimum, user_value, average)
+        chart_maximum = max(maximum, user_value, average)
+        if chart_minimum == chart_maximum:
+            chart_minimum -= 0.5
+            chart_maximum += 0.5
+        comparisons.append({
+            "key": column,
+            "label": label,
+            "unit": unit,
+            "userValue": round(user_value, 2),
+            "average": round(average, 2),
+            "difference": round(user_value - average, 2),
+            "sampleSize": int(len(values)),
+            "ageLabel": age_label,
+            "cohortMinimum": minimum,
+            "cohortMaximum": maximum,
+            "minimum": chart_minimum,
+            "maximum": chart_maximum,
+            "bins": bins,
+        })
+
+    return {"ageLabel": age_label, "ageNote": age_note, "metrics": comparisons}
+
 def build_results(profile: ProfileInput) -> dict[str, Any]:
     height_m = profile.height / 100
     bmi = profile.weight / (height_m * height_m)
@@ -104,6 +228,7 @@ def build_results(profile: ProfileInput) -> dict[str, Any]:
         },
         "risk": {"score": current_risk, "label": label, "tone": tone, "meterWidth": f"{current_risk}%", "confidence": "94%", "explanation": f"Your digital twin currently shows a {label.lower()} profile based on the signals you have shared."},
         "twin": {"heartRate": 72, "balance": round(max(0, 100 - current_risk), 1), "signalQuality": "Excellent", "updatedAt": datetime.now().strftime("%H:%M:%S")},
+        "comparisons": build_comparisons(profile, bmi, current_risk, REFERENCE_COHORT),
         "recommendations": [],
         "possibleConditions": [],
     }
@@ -124,14 +249,18 @@ PROFILE:
 RESULTS:
 {json.dumps(results, indent=2)}
 
-Return 1-5 practical, non-prescriptive recommendations relevant to the actual profile. Explain each
-briefly and do not suggest starting, stopping, or changing medication. Avoid unsupported assumptions.
-Return up to three possible conditions to discuss with a professional, based only on the supplied
-information. This is not a diagnosis. Do not invent symptoms, history, or tests. A percentage must be
-a non-diagnostic relevance estimate, not a medical probability, and must not be presented as proof.
+Return 1-3 practical, non-prescriptive recommendations relevant to the supplied data. Every
+recommendation must have one category from: physical_activity, smoking, weight, blood_pressure,
+blood_glucose, cholesterol, routine_care, general. Explain each briefly and do not suggest starting,
+stopping, or changing medication. Avoid unsupported assumptions.
+
+Return zero to three possible conditions to discuss with a qualified professional, only when the
+available measurements support raising the topic. Use one category from: hypertension, dysglycemia,
+dyslipidemia, obesity. These are discussion topics, not diagnoses or predictions. Do not infer
+symptoms, history, or tests that are not supplied. Do not provide percentages or probabilities.
 
 Return JSON only in exactly this shape:
-{{"recommendations":[{{"title":"string","description":"string"}}],"possible_conditions":{{"conditions":[{{"name":"string","percentage":0,"reason":"string","next_step":"string"}}]}}}}
+{{"recommendations":[{{"category":"physical_activity","title":"string","description":"string"}}],"possible_conditions":{{"conditions":[{{"category":"hypertension","name":"string","reason":"string","next_step":"string"}}]}}}}
 """
     payload = {
         "system_instruction": {"parts": [{"text": "You are a cautious health education assistant. Return only valid JSON. Never diagnose or prescribe."}]},
@@ -148,10 +277,14 @@ Return JSON only in exactly this shape:
                         "items": {
                             "type": "OBJECT",
                             "properties": {
+                                "category": {"type": "STRING", "enum": [
+                                    "physical_activity", "smoking", "weight", "blood_pressure",
+                                    "blood_glucose", "cholesterol", "routine_care", "general",
+                                ]},
                                 "title": {"type": "STRING"},
                                 "description": {"type": "STRING"},
                             },
-                            "required": ["title", "description"],
+                            "required": ["category", "title", "description"],
                         },
                     },
                     "possible_conditions": {
@@ -162,12 +295,14 @@ Return JSON only in exactly this shape:
                                 "items": {
                                     "type": "OBJECT",
                                     "properties": {
+                                        "category": {"type": "STRING", "enum": [
+                                            "hypertension", "dysglycemia", "dyslipidemia", "obesity",
+                                        ]},
                                         "name": {"type": "STRING"},
-                                        "percentage": {"type": "NUMBER"},
                                         "reason": {"type": "STRING"},
                                         "next_step": {"type": "STRING"},
                                     },
-                                    "required": ["name", "percentage", "reason", "next_step"],
+                                    "required": ["category", "name", "reason", "next_step"],
                                 },
                             },
                         },
@@ -233,14 +368,18 @@ HealthTwin displays a digital-twin-style dashboard for exploring health signals.
 collects age, gender, family history, fasting glucose, cholesterol, height, weight, systolic and
 diastolic blood pressure, exercise frequency, and smoking status. Confirming data sends the profile
 to the backend. The center displays measurements, a risk assessment, a digital twin visualization,
-and general health recommendations. The right panel is this assistant.
+age-group reference distributions, and general health recommendations. The charts compare
+measurements with NHANES participants within roughly five years of the supplied age. The model
+score comparison is omitted where the reference ages are top-coded. These comparisons are
+educational, not validated clinical assessments. The right panel is this assistant.
 
-The center may also show AI-assisted possible conditions to discuss. These entries are non-diagnostic
-relevance estimates generated from the supplied profile and calculated results. Never present them
-as proof, diagnosis, or medical probability.
+The center may also show AI-assisted possible conditions to discuss. These entries are educational
+topics generated from the supplied profile and calculated results, not diagnoses or predictions.
+Do not present unsupported percentages or probabilities.
 
 Gemini generates educational recommendations and possible conditions from the supplied profile and
-calculated results. These are not validated clinical predictions or diagnoses.
+calculated results. Categories are fixed labels for consistency; the text is not validated clinical
+guidance or ground truth.
 
 Treat the supplied profile and results as the current confirmed dashboard state. Answer general
 questions and questions that are only partially related to HealthTwin as well; do not force every
@@ -259,7 +398,7 @@ async def analyze(request: AnalysisRequest):
     results = build_results(request.profile)
     generated = await generate_personalized_analysis(request.profile, results)
     results["recommendations"] = [
-        [f"{index:02}", recommendation.title, recommendation.description]
+        [f"{index:02}", recommendation.title, recommendation.description, recommendation.category]
         for index, recommendation in enumerate(generated.recommendations, start=1)
     ]
     results["possibleConditions"] = [

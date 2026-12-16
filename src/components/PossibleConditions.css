@@ -5,9 +5,7 @@
 .condition-card { background: #0b2738; border: 1px solid #1a4653; border-radius: 6px; padding: 16px; }
 .condition-card-top { align-items: center; display: flex; justify-content: space-between; gap: 12px; }
 .condition-card h3 { color: #d4e9e6; font-size: 13px; margin: 0; }
-.condition-card strong { color: #f3b759; font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 400; }
-.condition-meter { background: #183c49; border-radius: 99px; height: 5px; margin: 13px 0; overflow: hidden; }
-.condition-meter span { background: linear-gradient(90deg, #5de1b2, #f3b759); border-radius: inherit; display: block; height: 100%; }
+.condition-category { background: #f3b7591a; border-radius: 99px; color: #e0b968; font-family: 'DM Mono', monospace; font-size: 8px; padding: 5px 7px; text-align: center; }
 .condition-card p { color: #8eafb2; font-size: 10px; line-height: 1.6; margin: 0 0 10px; }
 .condition-card small { color: #6d929b; display: block; font-family: 'DM Mono', monospace; font-size: 9px; line-height: 1.5; }
 .conditions-empty { background: #0b2738; border: 1px dashed #275463; border-radius: 6px; color: #789ba2; font-size: 11px; line-height: 1.6; padding: 16px; }

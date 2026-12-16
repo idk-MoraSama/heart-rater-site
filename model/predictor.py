@@ -2,6 +2,7 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
+from pandas import DataFrame
 
 model = joblib.load(Path(__file__).with_name("death_risk_model.pkl"))
 
@@ -20,14 +21,12 @@ FEATURES = [
     "pulse_pressure"
 ]
 
-def predict_risk(data):
-    df = pd.DataFrame([data])
+def predict_risks(data: DataFrame) -> list[float]:
+    features = data.loc[:, FEATURES].copy()
+    features["gender"] = features["gender"].astype("category")
+    features["smoker"] = features["smoker"].astype("category")
+    return model.predict_proba(features)[:, 1].tolist()
 
-    df = df[FEATURES]
 
-    df["gender"] = df["gender"].astype("category")
-    df["smoker"] = df["smoker"].astype("category")
-
-    score = model.predict_proba(df)[0, 1]
-
-    return score
+def predict_risk(data: dict) -> float:
+    return predict_risks(pd.DataFrame([data]))[0]

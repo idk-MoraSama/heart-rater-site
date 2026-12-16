@@ -1,0 +1,12 @@
+.cohort-position { margin-top: 14px; min-width: 0; }
+.cohort-position-caption { color: #7798a1; display: flex; flex-wrap: wrap; font-family: 'DM Mono', monospace; font-size: 8px; justify-content: space-between; gap: 4px; }
+.cohort-position-caption b { color: #c0d8d8; font-weight: 400; }
+.cohort-position-caption > b { color: #f3b759; }
+.cohort-position-values { color: #829fa7; display: flex; flex-wrap: wrap; font-family: 'DM Mono', monospace; font-size: 8px; justify-content: space-between; gap: 4px; margin-top: 5px; }
+.cohort-position-values span:first-child { color: #5de1b2; }
+.cohort-position-values span:last-child { color: #d3ae6e; }
+.cohort-position-track { background: linear-gradient(90deg, #5de1b21f, #f3b75924, #f2666824); border: 1px solid #285563; border-radius: 99px; height: 7px; margin: 12px 4px 8px; position: relative; }
+.cohort-position-average { background: #f3b759; height: 13px; position: absolute; top: -4px; transform: translateX(-50%); width: 2px; }
+.cohort-position-marker { border-bottom: 7px solid #5de1b2; border-left: 5px solid transparent; border-right: 5px solid transparent; filter: drop-shadow(0 1px 1px #05121f); height: 0; position: absolute; top: -8px; transform: translateX(-50%); width: 0; z-index: 1; }
+.cohort-position-range { color: #64858f; display: flex; font-family: 'DM Mono', monospace; font-size: 8px; justify-content: space-between; gap: 4px; }
+.cohort-position-range span:last-child { text-align: right; }

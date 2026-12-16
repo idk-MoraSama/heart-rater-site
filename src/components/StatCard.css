@@ -1,4 +1,5 @@
 .stat-card { align-items: flex-start; background: #0b2738c9; border: 1px solid #1a4653; border-radius: 8px; display: flex; gap: 16px; padding: 20px; }
+.stat-card-content { flex: 1; min-width: 0; }
 .stat-icon { align-items: center; border-radius: 6px; display: flex; font-size: 19px; height: 40px; justify-content: center; width: 40px; }
 .stat-icon.green { background: #5de1b21a; color: #5de1b2; } .stat-icon.amber { background: #f3b7591a; color: #f3b759; }
 .stat-card p { color: #7798a1; font-size: 11px; margin-bottom: 8px; }
