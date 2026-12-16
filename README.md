@@ -8,7 +8,7 @@ HealthTwin is an educational health-dashboard prototype. It lets a person enter 
 2. **Calculates and displays measurements.** The local backend calculates BMI and pulse pressure from the submitted values and returns BMI, blood pressure, and glucose cards with simple status labels.
 3. **Estimates risk.** A saved scikit-learn model (`model/death_risk_model.pkl`) calculates a percentage score. The dashboard categorizes it as low, moderate, or high risk and displays a risk meter. Model inputs include age, gender, glucose, cholesterol, height, weight, blood pressure, exercise frequency, smoking status, and derived BMI and pulse pressure. Family history is collected but is not currently passed into this model.
 4. **Shows the result visually.** The center dashboard displays the measurement cards, risk assessment, and a slowly rotating 3D human illustration loaded with Three.js. The illustration is a visual aid, not a patient-specific anatomical simulation. The displayed heart-rate value is currently a fixed demo value, not a reading from a sensor.
-5. **Leaves generated guidance empty.** Personalized recommendation and possible-condition sections remain visible but empty; the app does not call an external AI service.
+5. **Retrieves recommendations locally.** On confirmation, the backend finds the closest feature-matched record in `data/recommendation lib.csv` and displays its stored recommendations. This is nearest-record retrieval, not a medical prediction or diagnosis.
 
 ### What it does not do
 
@@ -23,11 +23,12 @@ React dashboard (Vite)
   ├─ User edits a profile and confirms it
   ├─ POST /api/analyze ──> FastAPI validates the profile
   │                        ├─ scikit-learn model calculates risk
-  │                        └─ local formulas calculate measurements and cohort comparisons
+  │                        ├─ local formulas calculate measurements and cohort comparisons
+  │                        └─ local retriever selects recommendations from the CSV library
 ```
 
 - **Frontend:** React builds the dashboard and interactive forms; Vite serves the development app and creates production builds. CSS styles the interface. Three.js and a glTF asset render the rotating human illustration.
-- **Backend:** FastAPI provides a local HTTP interface, and Pydantic validates submitted profiles. `/api/health` checks that the local service is reachable; `/api/analyze` returns measurements, risk, and cohort comparisons. The recommendations and possible-condition arrays are empty.
+- **Backend:** FastAPI provides a local HTTP interface, and Pydantic validates submitted profiles. `/api/health` checks that the local service is reachable; `/api/analyze` returns measurements, risk, cohort comparisons, and recommendations retrieved from the local CSV library.
 - **Risk model:** The serialized model is loaded with Joblib and receives a Pandas data frame. Scikit-learn 1.6.1 is pinned because it matches the version used to create the saved model.
 - **No external analysis service or database:** Profiles are sent only to the local backend for model inference and calculations. The current prototype does not persist user profiles or results.
 
@@ -62,4 +63,4 @@ Open the URL printed by Vite (normally `http://localhost:5173`).
 
 To check the backend directly, open `http://127.0.0.1:8000/docs` or `http://127.0.0.1:8000/api/health`.
 
-Profile analysis runs locally and does not require an API key. Recommendation and possible-condition sections are intentionally left empty.
+Profile analysis and recommendation retrieval run locally and do not require an API key. Possible-condition suggestions are no longer part of the dashboard.

@@ -5,7 +5,6 @@ import StatCard from './components/StatCard.jsx'
 import RiskPanel from './components/RiskPanel.jsx'
 import TwinVisualization from './components/TwinVisualization.jsx'
 import Recommendations from './components/Recommendations.jsx'
-import PossibleConditions from './components/PossibleConditions.jsx'
 import { getApiErrorMessage } from './apiErrors.js'
 
 const CohortComparisons = lazy(() => import('./components/CohortComparisons.jsx'))
@@ -41,8 +40,7 @@ const initialResults = {
   twin: { heartRate: 72, balance: 92, signalQuality: 'Excellent', updatedAt: '09:42:18' },
   treatment: { simulatedRisk: 8, changeLabel: '± 0.0', changeTone: '', messageIcon: '→', message: 'Choose an intervention to see its projected effect.' },
   trend: { noIntervention: [8, 10, 12, 14, 16, 18], withTreatment: [8, 8, 8, 8, 8, 8] },
-  recommendations: [],
-  possibleConditions: [],
+  recommendations: {},
 }
 
 function App() {
@@ -104,14 +102,13 @@ function App() {
           </section>
 
           <div className="dashboard-grid">
-            <RiskPanel {...results.risk} comparison={findComparison('model_score')} />
+            <RiskPanel {...results.risk} />
             <TwinVisualization {...results.twin} />
           </div>
 
           <Suspense fallback={<p className="cohort-placeholder">Loading comparison charts...</p>}>
             <CohortComparisons comparisons={results.comparisons} />
           </Suspense>
-          <PossibleConditions conditions={results.possibleConditions} />
           <Recommendations recommendations={results.recommendations} />
 
           <footer className="app-footer">HealthTwin is an educational prototype, not a validated clinical tool or medical advice.</footer>

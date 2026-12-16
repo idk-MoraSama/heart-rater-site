@@ -106,7 +106,6 @@ function CohortComparisons({ comparisons }) {
       </div>
       <p className="cohort-disclaimer">
         Each chart shows the distribution of values in the reference group. Your value and the group average are marked for comparison, not diagnosis.
-        Model scores are outputs of the local model on reference records, not validated medical probabilities.
         {comparisons.ageNote && <> {comparisons.ageNote}</>}
       </p>
       <div className="comparison-grid">

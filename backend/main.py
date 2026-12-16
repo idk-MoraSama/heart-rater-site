@@ -8,8 +8,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from model.predictor import predict_risk
+from model.recommendation_retriever import RecommendationRetriever
 
 REFERENCE_COHORT_FILE = Path(__file__).resolve().parents[1] / "data" / "nhanes_reference_scores.csv"
+RECOMMENDATION_DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "recommendation lib.csv"
 if not REFERENCE_COHORT_FILE.is_file():
     raise FileNotFoundError(
         f"Precomputed NHANES reference data not found at {REFERENCE_COHORT_FILE}. "
@@ -17,13 +19,16 @@ if not REFERENCE_COHORT_FILE.is_file():
     )
 REFERENCE_COHORT = pd.read_csv(REFERENCE_COHORT_FILE)
 REQUIRED_REFERENCE_COLUMNS = {
-    "age", "bmi", "glucose", "cholesterol", "systolic", "diastolic", "model_score",
+    "age", "bmi", "glucose", "cholesterol", "systolic", "diastolic",
 }
 missing_reference_columns = REQUIRED_REFERENCE_COLUMNS.difference(REFERENCE_COHORT.columns)
 if missing_reference_columns:
     raise ValueError(
         f"Precomputed NHANES reference data is missing columns: {sorted(missing_reference_columns)}"
     )
+if not RECOMMENDATION_DATA_FILE.is_file():
+    raise FileNotFoundError(f"Recommendation library not found at {RECOMMENDATION_DATA_FILE}.")
+RECOMMENDATION_RETRIEVER = RecommendationRetriever(str(RECOMMENDATION_DATA_FILE))
 
 class ProfileInput(BaseModel):
     age: int = Field(ge=18, le=90)
@@ -73,7 +78,6 @@ def measurement_tone(is_healthy: bool) -> tuple[str, str]:
 def build_comparisons(
     profile: ProfileInput,
     bmi: float,
-    current_risk: float,
     cohort: pd.DataFrame,
 ) -> dict[str, Any]:
     age_lower = max(18, profile.age - 5)
@@ -81,7 +85,7 @@ def build_comparisons(
     if age_lower >= 80:
         peers = cohort[cohort["age"].eq(80)]
         age_label = "80+ (age top-coded)"
-        age_note = "NHANES groups everyone aged 80 and older together, so the exact ±5-year group and model-score comparison are unavailable."
+        age_note = "NHANES groups everyone aged 80 and older together, so the exact ±5-year group is unavailable."
     else:
         peers = cohort[cohort["age"].between(age_lower, age_upper)]
         age_label = (
@@ -90,7 +94,7 @@ def build_comparisons(
             else f"Ages {age_lower}–{age_upper}"
         )
         age_note = (
-            "The age-80 records include everyone aged 80 and older; the model-score comparison is omitted for this group."
+            "The age-80 records include everyone aged 80 and older, so this group includes a broader age range."
             if age_upper == 80
             else ""
         )
@@ -105,8 +109,6 @@ def build_comparisons(
         ("systolic", "Systolic pressure", "mmHg", float(profile.systolic)),
         ("diastolic", "Diastolic pressure", "mmHg", float(profile.diastolic)),
     ]
-    if profile.age <= 80 and age_upper < 80:
-        metrics.append(("model_score", "Model score", "%", current_risk))
 
     comparisons = []
     for column, label, unit, user_value in metrics:
@@ -161,6 +163,20 @@ def build_results(profile: ProfileInput) -> dict[str, Any]:
     height_m = profile.height / 100
     bmi = profile.weight / (height_m * height_m)
     current_risk = calculate_risk(profile)
+    recommendations = RECOMMENDATION_RETRIEVER.find_nearest({
+        "age": profile.age,
+        "gender": profile.gender,
+        "glucose": profile.glucose,
+        "cholesterol": profile.cholesterol,
+        "height": profile.height,
+        "weight": profile.weight,
+        "systolic": profile.systolic,
+        "diastolic": profile.diastolic,
+        "exercise_days": profile.exerciseDays,
+        "smoker": profile.smoker,
+        "bmi": bmi,
+        "pulse_pressure": profile.systolic - profile.diastolic,
+    })["recommendations"]
     label, tone = risk_details(current_risk)
     glucose_tone, glucose_note = measurement_tone(profile.glucose < 100)
     pressure_tone, pressure_note = measurement_tone(profile.systolic < 130)
@@ -172,9 +188,8 @@ def build_results(profile: ProfileInput) -> dict[str, Any]:
         },
         "risk": {"score": current_risk, "label": label, "tone": tone, "meterWidth": f"{current_risk}%", "confidence": "94%", "explanation": f"Your digital twin currently shows a {label.lower()} profile based on the signals you have shared."},
         "twin": {"heartRate": 72, "balance": round(max(0, 100 - current_risk), 1), "signalQuality": "Excellent", "updatedAt": datetime.now().strftime("%H:%M:%S")},
-        "comparisons": build_comparisons(profile, bmi, current_risk, REFERENCE_COHORT),
-        "recommendations": [],
-        "possibleConditions": [],
+        "comparisons": build_comparisons(profile, bmi, REFERENCE_COHORT),
+        "recommendations": recommendations,
     }
 
 app = FastAPI(title="HealthTwin API", version="0.1.0")

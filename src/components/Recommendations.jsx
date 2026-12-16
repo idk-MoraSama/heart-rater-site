@@ -1,18 +1,33 @@
 import './Recommendations.css'
 
 function Recommendations({ recommendations }) {
-  const categoryLabels = {
-    blood_glucose: 'Blood glucose',
-    blood_pressure: 'Blood pressure',
-    cholesterol: 'Cholesterol',
-    general: 'General',
-    physical_activity: 'Physical activity',
-    routine_care: 'Routine care',
-    smoking: 'Smoking',
-    weight: 'Weight',
-  }
+  const entries = Object.entries(recommendations ?? {})
 
-  return <section className="recommendations-section"><div className="section-heading"><div><span className="section-kicker">Next best actions</span><h2>Personalized recommendations</h2></div><span className="recommendations-count">{recommendations.length} signals</span></div><div className="recommendations-list">{recommendations.map(([number, title, body, category]) => <article key={number}><span className="rec-number">{number}</span><div>{category && <span className="recommendation-category">{categoryLabels[category] ?? 'General'}</span>}<h3>{title}</h3><p>{body}</p></div><span className="rec-arrow">↗</span></article>)}</div></section>
+  return (
+    <section className="recommendations-section">
+      <div className="section-heading">
+        <div>
+          <span className="section-kicker">Next best actions</span>
+          <h2>Personalized recommendations</h2>
+        </div>
+        <span className="recommendations-count">
+          {entries.length} {entries.length === 1 ? 'recommendation' : 'recommendations'}
+        </span>
+      </div>
+      <div className="recommendations-list">
+        {entries.map(([title, description], index) => (
+          <article key={title}>
+            <span className="rec-number">{String(index + 1).padStart(2, '0')}</span>
+            <div>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </div>
+            <span className="rec-arrow">↗</span>
+          </article>
+        ))}
+      </div>
+    </section>
+  )
 }
 
 export default Recommendations
