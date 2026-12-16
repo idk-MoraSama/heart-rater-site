@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import Header from './components/Header.jsx'
 import DataSidebar from './components/DataSidebar.jsx'
-import ChatSidebar from './components/ChatSidebar.jsx'
 import StatCard from './components/StatCard.jsx'
 import RiskPanel from './components/RiskPanel.jsx'
 import TwinVisualization from './components/TwinVisualization.jsx'
@@ -25,11 +24,6 @@ const initialProfile = {
   smoker: 'Non-smoker',
 }
 
-const initialTreatment = {
-  medication: 'None',
-  therapy: 'None',
-}
-
 const initialResults = {
   measurements: {
     bmi: { value: '24.2', unit: 'BMI', note: 'Within healthy range', tone: 'green', icon: '◒' },
@@ -47,13 +41,12 @@ const initialResults = {
   twin: { heartRate: 72, balance: 92, signalQuality: 'Excellent', updatedAt: '09:42:18' },
   treatment: { simulatedRisk: 8, changeLabel: '± 0.0', changeTone: '', messageIcon: '→', message: 'Choose an intervention to see its projected effect.' },
   trend: { noIntervention: [8, 10, 12, 14, 16, 18], withTreatment: [8, 8, 8, 8, 8, 8] },
-  recommendations: [['02', 'Move a little more', 'Adding one active day this week is a simple place to start.']],
+  recommendations: [],
   possibleConditions: [],
 }
 
 function App() {
   const [draftProfile, setDraftProfile] = useState(initialProfile)
-  const [confirmedProfile, setConfirmedProfile] = useState(initialProfile)
   const [results, setResults] = useState(initialResults)
   const [requestState, setRequestState] = useState('ready')
   const [requestError, setRequestError] = useState('')
@@ -69,7 +62,7 @@ function App() {
     setRequestError('')
     try {
       const response = await fetch('http://localhost:8000/api/analyze', {
-        body: JSON.stringify({ profile: draftProfile, treatment: initialTreatment }),
+        body: JSON.stringify({ profile: draftProfile }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
       })
@@ -79,7 +72,6 @@ function App() {
         return
       }
       setResults(await response.json())
-      setConfirmedProfile({ ...draftProfile })
       setRequestState('ready')
     } catch (error) {
       setRequestError(error instanceof Error ? error.message : 'Unable to connect to the analysis service.')
@@ -124,7 +116,6 @@ function App() {
 
           <footer className="app-footer">HealthTwin is an educational prototype, not a validated clinical tool or medical advice.</footer>
         </main>
-        <ChatSidebar profile={confirmedProfile} results={results} treatment={initialTreatment} />
       </div>
     </div>
   )
