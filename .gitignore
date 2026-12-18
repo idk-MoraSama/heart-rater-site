@@ -8,3 +8,4 @@ node_modules/
 dist/
 data/raw/
 data/processed/
+/data/generated_nhanes_analysis_qwen3_4b.jsonl

@@ -1,9 +1,4 @@
-"""
-Nearest-record recommendation retrieval for recommendation lib.csv
-
-This is a retrieval system, not a medical prediction model.
-It returns the original conditions_json string from the closest CSV row.
-"""
+"""K-nearest-neighbor recommendation classification for recommendation lib.csv."""
 
 from __future__ import annotations
 
@@ -12,9 +7,14 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import MinMaxScaler, OneHotEncoder
 
 
 class RecommendationRetriever:
+    N_NEIGHBORS = 5
+    UNKNOWN_CATEGORY = "__unknown_category__"
+
     NUMERIC_FEATURES = [
         "age",
         "glucose",
@@ -59,7 +59,6 @@ class RecommendationRetriever:
         if missing_columns:
             raise ValueError(f"CSV is missing columns: {missing_columns}")
 
-        # Keep original rows and original JSON strings unchanged.
         self.df = self.df.dropna(
             subset=self.NUMERIC_FEATURES
             + self.CATEGORICAL_FEATURES
@@ -78,7 +77,6 @@ class RecommendationRetriever:
                     f"Invalid conditions_json at CSV row {row_number}: {exc}"
                 ) from exc
 
-        # Use the reference dataset's numeric ranges for Gower-style scaling.
         self.ranges = {}
         for feature in self.NUMERIC_FEATURES:
             feature_range = (
@@ -88,14 +86,91 @@ class RecommendationRetriever:
 
         self.feature_values = self.df[
             self.NUMERIC_FEATURES + self.CATEGORICAL_FEATURES
-        ].reset_index(drop=True)
+        ].copy()
+        for feature in self.CATEGORICAL_FEATURES:
+            self.feature_values[feature] = self.feature_values[feature].map(
+                self._normalize_category
+            )
 
-        self.original_indices = self.df.index.to_list()
         self.df = self.df.reset_index(drop=True)
+        self.feature_values = self.feature_values.reset_index(drop=True)
+
+        self.category_values = {
+            feature: set(self.feature_values[feature])
+            for feature in self.CATEGORICAL_FEATURES
+        }
+        categories = [
+            sorted(self.category_values[feature] | {self.UNKNOWN_CATEGORY})
+            for feature in self.CATEGORICAL_FEATURES
+        ]
+
+        self.numeric_scaler = MinMaxScaler(clip=True)
+        self.numeric_scaler.fit(self.feature_values[self.NUMERIC_FEATURES])
+        self.category_encoder = OneHotEncoder(
+            categories=categories,
+            handle_unknown="error",
+            sparse_output=False,
+        )
+        self.category_encoder.fit(
+            self.feature_values[self.CATEGORICAL_FEATURES]
+        )
+
+        training_features = self._transform_features(self.feature_values)
+        self.knn = KNeighborsClassifier(
+            n_neighbors=min(self.N_NEIGHBORS, len(self.df)),
+            weights="distance",
+            algorithm="brute",
+            metric="manhattan",
+        )
+        self.knn.fit(
+            training_features,
+            self.df["conditions_json"].astype(str).to_numpy(),
+        )
 
     @staticmethod
     def _normalize_category(value: Any) -> str:
         return str(value).strip().casefold()
+
+    def _transform_features(self, features: pd.DataFrame) -> np.ndarray:
+        numeric = self.numeric_scaler.transform(features[self.NUMERIC_FEATURES])
+        group_count = len(self.FEATURE_GROUPS)
+        # Equalize groups; a differing one-hot category has an L1 distance of 2.
+        numeric_weights = np.array([
+            1.0 / (
+                group_count
+                * len(next(
+                    group_features
+                    for group_features in self.FEATURE_GROUPS.values()
+                    if feature in group_features
+                ))
+            )
+            for feature in self.NUMERIC_FEATURES
+        ])
+        numeric *= numeric_weights
+
+        categories = features[self.CATEGORICAL_FEATURES].copy()
+        for feature in self.CATEGORICAL_FEATURES:
+            categories[feature] = categories[feature].map(
+                self._normalize_category
+            ).map(
+                lambda value: (
+                    value
+                    if value in self.category_values[feature]
+                    else self.UNKNOWN_CATEGORY
+                )
+            )
+
+        categorical = self.category_encoder.transform(categories)
+        categorical_weights = np.concatenate([
+            np.full(
+                len(feature_categories),
+                1.0 / (2 * group_count),
+            )
+            for feature_categories in self.category_encoder.categories_
+        ])
+        categorical *= categorical_weights
+
+        return np.hstack((numeric, categorical))
 
     def _validate_patient(self, patient: dict[str, Any]) -> dict[str, Any]:
         required = self.NUMERIC_FEATURES + self.CATEGORICAL_FEATURES
@@ -151,28 +226,21 @@ class RecommendationRetriever:
             raise ValueError("top_k must be at least 1.")
 
         patient = self._validate_patient(patient)
+        query_features = pd.DataFrame([patient])
+        transformed_query = self._transform_features(query_features)
+        distances, indices = self.knn.kneighbors(
+            transformed_query,
+            n_neighbors=min(top_k, len(self.df)),
+        )
 
-        scored_rows = []
-
-        for index, row in self.df.iterrows():
-            group_distances = {
-                group: self._group_distance(features, patient, row)
-                for group, features in self.FEATURE_GROUPS.items()
-            }
-
-            # Equal weight for each of the eight feature groups.
-            distance = float(np.mean(list(group_distances.values())))
-
-            scored_rows.append((distance, index, group_distances))
-
-        scored_rows.sort(key=lambda item: (item[0], item[1]))
-
-        best_distance, best_index, best_group_distances = scored_rows[0]
+        best_distance = float(distances[0][0])
+        best_index = int(indices[0][0])
         best_row = self.df.iloc[best_index]
-
-        # This is the exact string stored in the CSV. Do not re-serialize it
-        # if byte-for-byte preservation of the recommendation field matters.
-        original_json = best_row["conditions_json"]
+        best_group_distances = {
+            group: self._group_distance(features, patient, best_row)
+            for group, features in self.FEATURE_GROUPS.items()
+        }
+        predicted_json = str(self.knn.predict(transformed_query)[0])
 
         try:
             original_source_row_idx = int(best_row["source_row_idx"])
@@ -180,8 +248,14 @@ class RecommendationRetriever:
             original_source_row_idx = None
 
         top_matches = []
-        for distance, index, group_distances in scored_rows[:top_k]:
+        for distance, index in zip(distances[0], indices[0]):
+            distance = float(distance)
+            index = int(index)
             row = self.df.iloc[index]
+            group_distances = {
+                group: self._group_distance(features, patient, row)
+                for group, features in self.FEATURE_GROUPS.items()
+            }
             top_matches.append({
                 "source_row_idx": (
                     int(row["source_row_idx"])
@@ -198,8 +272,8 @@ class RecommendationRetriever:
             "distance": best_distance,
             "similarity_percent": (1.0 - best_distance) * 100.0,
             "group_distances": best_group_distances,
-            "recommendations_raw": original_json,
-            "recommendations": json.loads(original_json),
+            "recommendations_raw": predicted_json,
+            "recommendations": json.loads(predicted_json),
             "top_matches": top_matches,
         }
 

@@ -8,7 +8,7 @@ HealthTwin is an educational health-dashboard prototype. It lets a person enter 
 2. **Calculates and displays measurements.** The local backend calculates BMI and pulse pressure from the submitted values and returns BMI, blood pressure, and glucose cards with simple status labels.
 3. **Estimates risk.** A saved scikit-learn model (`model/death_risk_model.pkl`) calculates a percentage score. The dashboard categorizes it as low, moderate, or high risk and displays a risk meter. Model inputs include age, gender, glucose, cholesterol, height, weight, blood pressure, exercise frequency, smoking status, and derived BMI and pulse pressure. Family history is collected but is not currently passed into this model.
 4. **Shows the result visually.** The center dashboard displays the measurement cards, risk assessment, and a slowly rotating 3D human illustration loaded with Three.js. The illustration is a visual aid, not a patient-specific anatomical simulation. The displayed heart-rate value is currently a fixed demo value, not a reading from a sensor.
-5. **Retrieves recommendations locally.** On confirmation, the backend finds the closest feature-matched record in `data/recommendation lib.csv` and displays its stored recommendations. This is nearest-record retrieval, not a medical prediction or diagnosis.
+5. **Classifies recommendations locally.** On confirmation, a scikit-learn `KNeighborsClassifier` trained on `data/recommendation lib.csv` uses the profile's numeric and categorical features to select one of the recommendation labels present in that file. It uses five neighbors with distance-weighted voting; the closest source records are also returned as match details. This is an experimental classification over generated labels, not a validated medical prediction or diagnosis.
 
 ### What it does not do
 
@@ -24,12 +24,13 @@ React dashboard (Vite)
   ├─ POST /api/analyze ──> FastAPI validates the profile
   │                        ├─ scikit-learn model calculates risk
   │                        ├─ local formulas calculate measurements and cohort comparisons
-  │                        └─ local retriever selects recommendations from the CSV library
+  │                        └─ scikit-learn KNN classifies recommendations from the local CSV library
 ```
 
 - **Frontend:** React builds the dashboard and interactive forms; Vite serves the development app and creates production builds. CSS styles the interface. Three.js and a glTF asset render the rotating human illustration.
-- **Backend:** FastAPI provides a local HTTP interface, and Pydantic validates submitted profiles. `/api/health` checks that the local service is reachable; `/api/analyze` returns measurements, risk, cohort comparisons, and recommendations retrieved from the local CSV library.
+- **Backend:** FastAPI provides a local HTTP interface, and Pydantic validates submitted profiles. `/api/health` checks that the local service is reachable; `/api/analyze` returns measurements, risk, cohort comparisons, and recommendations classified from the local CSV library.
 - **Risk model:** The serialized model is loaded with Joblib and receives a Pandas data frame. Scikit-learn 1.6.1 is pinned because it matches the version used to create the saved model.
+- **Recommendation classifier:** At backend startup, scikit-learn fits a distance-weighted `KNeighborsClassifier` (`k=5`) to the recommendation CSV. Numeric features are min-max scaled, categorical features are one-hot encoded, and the feature groups contribute equally to neighbor distance. Its labels are generated recommendations from that CSV, not clinically validated outcomes.
 - **No external analysis service or database:** Profiles are sent only to the local backend for model inference and calculations. The current prototype does not persist user profiles or results.
 
 ## Pitch speech
