@@ -6,7 +6,7 @@ HealthTwin is an educational health-dashboard prototype. It lets a person enter 
 
 1. **Collects profile information.** The left panel accepts age, gender, family history, fasting glucose, cholesterol, height, weight, systolic and diastolic blood pressure, exercise frequency, and smoking status. Users enter or select the values themselves; there is no connected wearable or live medical-device feed.
 2. **Calculates and displays measurements.** The local backend calculates BMI and pulse pressure from the submitted values and returns BMI, blood pressure, and glucose cards with simple status labels.
-3. **Estimates risk.** A saved scikit-learn model (`model/death_risk_model.pkl`) calculates a percentage score. The dashboard categorizes it as low, moderate, or high risk and displays a risk meter. Model inputs include age, gender, glucose, cholesterol, height, weight, blood pressure, exercise frequency, smoking status, and derived BMI and pulse pressure. Family history is collected but is not currently passed into this model.
+3. **Estimates risk.** A portable export of the saved LightGBM model (`model/death_risk_model.json.gz`) calculates a percentage score without requiring LightGBM's native runtime library. The dashboard categorizes it as low, moderate, or high risk and displays a risk meter. Model inputs include age, gender, glucose, cholesterol, height, weight, blood pressure, exercise frequency, smoking status, and derived BMI and pulse pressure. Family history is collected but is not currently passed into this model.
 4. **Shows the result visually.** The center dashboard displays the measurement cards, risk assessment, and a slowly rotating 3D human illustration loaded with Three.js. The illustration is a visual aid, not a patient-specific anatomical simulation. The displayed heart-rate value is currently a fixed demo value, not a reading from a sensor.
 5. **Classifies recommendations locally.** On confirmation, a scikit-learn `KNeighborsClassifier` trained on `data/recommendation lib.csv` uses the profile's numeric and categorical features to select one of the recommendation labels present in that file. It uses five neighbors with distance-weighted voting; the closest source records are also returned as match details. This is an experimental classification over generated labels, not a validated medical prediction or diagnosis.
 
@@ -29,7 +29,7 @@ React dashboard (Vite)
 
 - **Frontend:** React builds the dashboard and interactive forms; Vite serves the development app and creates production builds. CSS styles the interface. Three.js and a glTF asset render the rotating human illustration.
 - **Backend:** FastAPI provides a local HTTP interface, and Pydantic validates submitted profiles. `/api/health` checks that the local service is reachable; `/api/analyze` returns measurements, risk, cohort comparisons, and recommendations classified from the local CSV library.
-- **Risk model:** The serialized model is loaded with Joblib and receives a Pandas data frame. Scikit-learn 1.6.1 is pinned because it matches the version used to create the saved model.
+- **Risk model:** Risk inference uses a compressed LightGBM tree export evaluated in pure Python, avoiding a platform-specific OpenMP library requirement. The original Joblib model and the export script are retained for verifying and regenerating the portable model.
 - **Recommendation classifier:** At backend startup, scikit-learn fits a distance-weighted `KNeighborsClassifier` (`k=5`) to the recommendation CSV. Numeric features are min-max scaled, categorical features are one-hot encoded, and the feature groups contribute equally to neighbor distance. Its labels are generated recommendations from that CSV, not clinically validated outcomes.
 - **No external analysis service or database:** Profiles are sent only to the local backend for model inference and calculations. The current prototype does not persist user profiles or results.
 
@@ -41,9 +41,15 @@ React dashboard (Vite)
 
 Open two PowerShell terminals in this folder.
 
-The saved model in `model/death_risk_model.pkl` was created with scikit-learn 1.6.1.
-Use Python 3.13 and the pinned backend requirements so the serialized model is loaded
-with its matching scikit-learn version.
+The portable risk model is generated from `model/death_risk_model.pkl`. The local
+backend requirements include LightGBM for regenerating and verifying that export;
+production inference uses the portable model and does not load the pickle.
+
+To regenerate the portable model after changing the source model:
+
+```powershell
+.\.venv313\Scripts\python.exe -m model.export_portable_model
+```
 
 **Backend**
 
