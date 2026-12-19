@@ -65,3 +65,11 @@ Open the URL printed by Vite (normally `http://localhost:5173`).
 To check the backend directly, open `http://127.0.0.1:8000/docs` or `http://127.0.0.1:8000/api/health`.
 
 Profile analysis and recommendation retrieval run locally and do not require an API key. Possible-condition suggestions are no longer part of the dashboard.
+
+## Deploy to Vercel
+
+Push the repository to GitHub, then import it in Vercel. Vercel will build the Vite
+frontend and deploy the FastAPI application from `api/index.py`.
+
+Use the repository root as the project root. No environment variables are required.
+The frontend uses same-origin `/api` requests, so a separate backend URL is not needed.

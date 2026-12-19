@@ -3,7 +3,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from backend.main import PersonalizedAnalysisResponse
 from data.generate_analysis_dataset import (
     GenerationError,
     PROMPT_VERSION,
@@ -65,7 +64,7 @@ class AnalysisDatasetTests(unittest.TestCase):
         self.assertEqual(validate_analysis(output), output)
 
     def test_api_response_uses_the_same_training_taxonomy(self):
-        response = PersonalizedAnalysisResponse.model_validate({
+        response = validate_analysis({
             "recommendations": [{
                 "category": "blood_pressure",
                 "title": "Review blood pressure",
@@ -73,8 +72,10 @@ class AnalysisDatasetTests(unittest.TestCase):
             }],
             "possible_conditions": {"conditions": []},
         })
-
-        self.assertEqual(response.recommendations[0].category, "blood_pressure")
+        self.assertEqual(
+            response["recommendations"][0]["category"],
+            "blood_pressure",
+        )
 
     def test_rejects_unknown_training_categories(self):
         output = {

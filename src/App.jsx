@@ -3,11 +3,11 @@ import Header from './components/Header.jsx'
 import DataSidebar from './components/DataSidebar.jsx'
 import StatCard from './components/StatCard.jsx'
 import RiskPanel from './components/RiskPanel.jsx'
-import TwinVisualization from './components/TwinVisualization.jsx'
 import Recommendations from './components/Recommendations.jsx'
 import { getApiErrorMessage } from './apiErrors.js'
 
 const CohortComparisons = lazy(() => import('./components/CohortComparisons.jsx'))
+const TwinVisualization = lazy(() => import('./components/TwinVisualization.jsx'))
 
 const initialProfile = {
   age: 35,
@@ -34,10 +34,10 @@ const initialResults = {
     label: 'Low risk',
     tone: 'low',
     meterWidth: '8%',
-    confidence: '94%',
+    confidence: 'Not validated',
     explanation: 'Your digital twin currently shows a low risk profile based on the signals you have shared.',
   },
-  twin: { heartRate: 72, balance: 92, signalQuality: 'Excellent', updatedAt: '09:42:18' },
+  twin: { heartRate: 72, balance: 92, signalQuality: 'Demo', updatedAt: '09:42:18' },
   treatment: { simulatedRisk: 8, changeLabel: '± 0.0', changeTone: '', messageIcon: '→', message: 'Choose an intervention to see its projected effect.' },
   trend: { noIntervention: [8, 10, 12, 14, 16, 18], withTreatment: [8, 8, 8, 8, 8, 8] },
   recommendations: {},
@@ -59,7 +59,7 @@ function App() {
     setRequestState('submitting')
     setRequestError('')
     try {
-      const response = await fetch('http://localhost:8000/api/analyze', {
+      const response = await fetch('/api/analyze', {
         body: JSON.stringify({ profile: draftProfile }),
         headers: { 'Content-Type': 'application/json' },
         method: 'POST',
@@ -89,7 +89,7 @@ function App() {
               <h1>Your health, <em>modeled.</em></h1>
               <p className="intro-copy">A continuously updated picture of your health signals, built to make decisions feel more visible.</p>
             </div>
-            <div className="sync-pill"><span className="sync-dot" /> Twin synced 2 min ago</div>
+            <div className="sync-pill"><span className="sync-dot" /> Educational demo</div>
           </section>
 
           <section className="stats-grid" aria-label="Current measurements">
@@ -103,7 +103,9 @@ function App() {
 
           <div className="dashboard-grid">
             <RiskPanel {...results.risk} />
-            <TwinVisualization {...results.twin} />
+            <Suspense fallback={<article className="twin-panel"><p className="cohort-placeholder">Loading digital twin...</p></article>}>
+              <TwinVisualization {...results.twin} />
+            </Suspense>
           </div>
 
           <Suspense fallback={<p className="cohort-placeholder">Loading comparison charts...</p>}>

@@ -186,8 +186,8 @@ def build_results(profile: ProfileInput) -> dict[str, Any]:
             "bloodPressure": {"value": f"{profile.systolic}/{profile.diastolic}", "unit": "mmHg", "note": pressure_note, "tone": pressure_tone, "icon": "⌁"},
             "glucose": {"value": str(profile.glucose), "unit": "mg/dL", "note": glucose_note, "tone": glucose_tone, "icon": "◈"},
         },
-        "risk": {"score": current_risk, "label": label, "tone": tone, "meterWidth": f"{current_risk}%", "confidence": "94%", "explanation": f"Your digital twin currently shows a {label.lower()} profile based on the signals you have shared."},
-        "twin": {"heartRate": 72, "balance": round(max(0, 100 - current_risk), 1), "signalQuality": "Excellent", "updatedAt": datetime.now().strftime("%H:%M:%S")},
+        "risk": {"score": current_risk, "label": label, "tone": tone, "meterWidth": f"{current_risk}%", "confidence": "Not validated", "explanation": f"Your digital twin currently shows a {label.lower()} profile based on the signals you have shared."},
+        "twin": {"heartRate": 72, "balance": round(max(0, 100 - current_risk), 1), "signalQuality": "Demo", "updatedAt": datetime.now().strftime("%H:%M:%S")},
         "comparisons": build_comparisons(profile, bmi, REFERENCE_COHORT),
         "recommendations": recommendations,
     }
