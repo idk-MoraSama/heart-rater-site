@@ -68,8 +68,8 @@ Profile analysis and recommendation retrieval run locally and do not require an 
 
 ## Deploy to Vercel
 
-Push the repository to GitHub, then import it in Vercel. Vercel will build the Vite
-frontend and deploy the FastAPI application from `api/index.py`.
+Push the repository to GitHub, then import it in Vercel with the Vite framework
+preset. Vercel builds the frontend and deploys the Python handlers in `api/`.
 
 Use the repository root as the project root. No environment variables are required.
 The frontend uses same-origin `/api` requests, so a separate backend URL is not needed.
