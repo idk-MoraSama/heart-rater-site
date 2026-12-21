@@ -16,7 +16,7 @@ Both programs must be running at the same time for the dashboard to analyze a pr
 Install these before downloading the project:
 
 1. **Git for Windows** — needed to clone the repository and get updates: <https://git-scm.com/download/win>
-2. **Python 3.13 (64-bit)** — the saved model uses scikit-learn 1.6.1, which is pinned in the backend requirements: <https://www.python.org/downloads/windows/>
+2. **Python 3.13 (64-bit)** — the saved model uses scikit-learn 1.8.0, which is pinned in the backend requirements: <https://www.python.org/downloads/windows/>
    - In the Python installer, enable the Python launcher if the option is shown.
    - You do not need to install Python 3.14 for this project; use Python 3.13 for the backend environment.
 3. **Node.js LTS (64-bit)** — includes npm, which installs and runs the frontend: <https://nodejs.org/>
@@ -49,7 +49,7 @@ Confirm that you are in the project root. These files should be present:
 ```powershell
 Test-Path .\package.json
 Test-Path .\backend\requirements.txt
-Test-Path .\model\death_risk_model.pkl
+Test-Path .\model\death_risk_model_sklearn.joblib
 ```
 
 All three commands should print `True`.
@@ -60,7 +60,7 @@ All three commands should print `True`.
 2. Select **Code**, then **Download ZIP**.
 3. In File Explorer, right-click the ZIP and choose **Extract All**.
 4. Open PowerShell in the extracted project folder. Depending on the extraction location, it may be named `heart-rater-site-main` rather than `heart-rater-site`.
-5. Check that `package.json`, `backend\requirements.txt`, and `model\death_risk_model.pkl` are inside the current folder. If not, move into the inner project folder with `Set-Location`.
+5. Check that `package.json`, `backend\requirements.txt`, and `model\death_risk_model_sklearn.joblib` are inside the current folder. If not, move into the inner project folder with `Set-Location`.
 
 The ZIP method is fine for a one-time download, but it does not include Git history and cannot use `git pull` to update the project.
 
@@ -149,7 +149,7 @@ The repository's `.gitignore` intentionally excludes local or generated files su
 - `node_modules` and the Vite production build folder `dist`.
 - Downloaded research source data in `data\raw`, generated research data in `data\processed`, and the default generated analysis file `data\generated_nhanes_analysis_qwen3_4b.jsonl`.
 
-These ignored folders are not expected to arrive through Git, and you should not need them to start the dashboard. The required runtime files are tracked in the repository, including `model\death_risk_model.pkl`, `data\nhanes_reference_scores.csv`, and `data\recommendation lib.csv`. Do not add virtual environments, dependency folders, secrets, or raw/generated research data to a commit.
+These ignored folders are not expected to arrive through Git, and you should not need them to start the dashboard. The required runtime files are tracked in the repository, including `model\death_risk_model_sklearn.joblib`, `data\nhanes_reference_scores.csv`, and `data\recommendation lib.csv`. Do not add virtual environments, dependency folders, secrets, or raw/generated research data to a commit.
 
 If Git reports a file as ignored, you can check which rule applies with:
 
@@ -177,7 +177,7 @@ The Python launcher is installed, but Python 3.13 is missing or not registered. 
 py -3.13 --version
 ```
 
-Do not silently substitute another Python version; the backend pins scikit-learn 1.6.1 to match the saved model.
+Do not silently substitute another Python version; the backend pins scikit-learn 1.8.0 to match the saved model.
 
 ### `npm` is blocked by a PowerShell execution-policy error
 
@@ -224,7 +224,7 @@ Then start Uvicorn using the same `.venv313\Scripts\python.exe` path.
 1. Make sure the files exist:
 
    ```powershell
-   Test-Path .\model\death_risk_model.pkl
+   Test-Path .\model\death_risk_model_sklearn.joblib
    Test-Path .\data\nhanes_reference_scores.csv
    Test-Path '.\data\recommendation lib.csv'
    ```

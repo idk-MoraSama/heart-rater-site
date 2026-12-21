@@ -12,7 +12,6 @@ const TwinVisualization = lazy(() => import('./components/TwinVisualization.jsx'
 const initialProfile = {
   age: 35,
   gender: 'Female',
-  familyHistory: 'No',
   glucose: 90,
   cholesterol: 180,
   height: 170,
@@ -38,8 +37,6 @@ const initialResults = {
     explanation: 'Your digital twin currently shows a low risk profile based on the signals you have shared.',
   },
   twin: { heartRate: 72, balance: 92, signalQuality: 'Demo', updatedAt: '09:42:18' },
-  treatment: { simulatedRisk: 8, changeLabel: '± 0.0', changeTone: '', messageIcon: '→', message: 'Choose an intervention to see its projected effect.' },
-  trend: { noIntervention: [8, 10, 12, 14, 16, 18], withTreatment: [8, 8, 8, 8, 8, 8] },
   recommendations: {},
 }
 

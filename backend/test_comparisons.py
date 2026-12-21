@@ -42,6 +42,7 @@ class BuildComparisonsTests(unittest.TestCase):
         self.assertEqual(bmi["cohortMinimum"], 20)
         self.assertEqual(bmi["cohortMaximum"], 40)
         self.assertEqual(sum(bucket["count"] for bucket in bmi["bins"]), 3)
+        self.assertTrue(bmi["chartImage"].startswith("data:image/png;base64,"))
 
     def test_uses_top_coded_group_without_model_score_comparisons(self):
         profile = self.profile.model_copy(update={"age": 88})
