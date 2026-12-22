@@ -1,19 +1,18 @@
 import unittest
-from pathlib import Path
 
-import joblib
 import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.pipeline import Pipeline
 
-from model.predictor import FEATURES, predict_risks
+from model.predictor import FEATURES, model, predict_risks
 
 
-class PortablePredictorTests(unittest.TestCase):
-    def test_portable_predictor_matches_original_lightgbm_model(self):
-        source_model = joblib.load(
-            Path(__file__).resolve().parents[1]
-            / "model"
-            / "death_risk_model.pkl"
-        )
+class ScikitLearnPredictorTests(unittest.TestCase):
+    def test_risk_model_is_a_scikit_learn_pipeline(self):
+        self.assertIsInstance(model, Pipeline)
+        self.assertIsInstance(model.named_steps["classifier"], RandomForestClassifier)
+
+    def test_predictor_returns_finite_probabilities(self):
         profiles = pd.DataFrame([
             {
                 "age": 35, "gender": "Female", "glucose": 90,
@@ -37,15 +36,13 @@ class PortablePredictorTests(unittest.TestCase):
                 "pulse_pressure": 42,
             },
         ])
-        expected_features = profiles.loc[:, FEATURES].copy()
-        expected_features["gender"] = expected_features["gender"].astype("category")
-        expected_features["smoker"] = expected_features["smoker"].astype("category")
-        expected = source_model.predict_proba(expected_features)[:, 1]
-
         actual = predict_risks(profiles)
+        self.assertEqual(len(actual), 3)
+        self.assertTrue(all(0.0 <= value <= 1.0 for value in actual))
 
-        for portable_score, original_score in zip(actual, expected):
-            self.assertAlmostEqual(portable_score, original_score, places=12)
+    def test_missing_feature_is_reported(self):
+        with self.assertRaisesRegex(ValueError, "Missing model features"):
+            predict_risks(pd.DataFrame([{"age": 35}]))
 
 
 if __name__ == "__main__":

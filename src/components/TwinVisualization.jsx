@@ -86,7 +86,7 @@ function TwinVisualization({ heartRate }) {
     }
   }, [])
 
-  return <article className="twin-panel"><div className="twin-header"><div><span className="section-kicker">Biometric visualization</span><h2>Digital twin</h2></div><span className="live-label"><i /> Demo model</span></div><div className="twin-stage" ref={stageRef}><span className="callout callout-heart">demo heart rate <b>{heartRate} bpm</b></span></div></article>
+  return <article className="twin-panel"><div className="twin-header"><div><span className="section-kicker">Biometric visualization</span><h2>Digital twin</h2></div><span className="live-label"><i /> Demo model</span></div><div className="twin-stage" ref={stageRef}><span className="callout callout-heart">estimated heart rate <b>{heartRate} bpm</b></span></div></article>
 }
 
 export default TwinVisualization

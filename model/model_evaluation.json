@@ -1,0 +1,39 @@
+{
+  "model": "sklearn.ensemble.RandomForestClassifier",
+  "rows": 13113,
+  "training_rows": 10490,
+  "test_rows": 2623,
+  "positive_rate": 0.08007320979180965,
+  "roc_auc": 0.8497543070274112,
+  "average_precision": 0.37162303643007727,
+  "accuracy": 0.9207014868471216,
+  "balanced_accuracy": 0.533020543484696,
+  "classification_report": {
+    "0": {
+      "precision": 0.9248554913294798,
+      "recall": 0.9946125155408205,
+      "f1-score": 0.9584664536741214,
+      "support": 2413.0
+    },
+    "1": {
+      "precision": 0.5357142857142857,
+      "recall": 0.07142857142857142,
+      "f1-score": 0.12605042016806722,
+      "support": 210.0
+    },
+    "accuracy": 0.9207014868471216,
+    "macro avg": {
+      "precision": 0.7302848885218827,
+      "recall": 0.533020543484696,
+      "f1-score": 0.5422584369210943,
+      "support": 2623.0
+    },
+    "weighted avg": {
+      "precision": 0.8937004577117935,
+      "recall": 0.9207014868471216,
+      "f1-score": 0.8918223945676512,
+      "support": 2623.0
+    }
+  },
+  "target_note": "Observed linked-mortality status with variable follow-up duration; not a fixed-horizon outcome and not clinically validated."
+}

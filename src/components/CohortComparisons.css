@@ -15,6 +15,7 @@
 .comparison-card-heading strong { color: #86cbbb; font-family: 'DM Mono', monospace; font-size: 9px; font-weight: 400; line-height: 1.5; text-align: right; }
 .comparison-values { color: #86a6ae; display: flex; flex-wrap: wrap; font-size: 10px; gap: 14px; margin: 12px 0 0; }
 .comparison-values b { color: #5de1b2; font-family: 'DM Mono', monospace; font-weight: 400; }
-.comparison-chart { height: 190px; margin-top: 3px; }
 @media (max-width: 720px) { .comparison-grid { grid-template-columns: 1fr; } }
 @media (max-width: 500px) { .cohort-heading { align-items: flex-start; flex-direction: column; } }
+.comparison-chart-image { display: block; width: 100%; height: auto; margin-top: 8px; border-radius: 8px; }
+.comparison-chart-placeholder { min-height: 150px; display: grid; place-items: center; color: #7798a1; font-size: 0.85rem; }

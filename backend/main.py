@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from model.predictor import predict_risk
 from model.recommendation_retriever import RecommendationRetriever
+from backend.charting import comparison_chart
 
 REFERENCE_COHORT_FILE = Path(__file__).resolve().parents[1] / "data" / "nhanes_reference_scores.csv"
 RECOMMENDATION_DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "recommendation lib.csv"
@@ -33,7 +34,6 @@ RECOMMENDATION_RETRIEVER = RecommendationRetriever(str(RECOMMENDATION_DATA_FILE)
 class ProfileInput(BaseModel):
     age: int = Field(ge=18, le=90)
     gender: Literal["Female", "Male", "Other"]
-    familyHistory: Literal["No", "Yes"]
     glucose: int = Field(ge=60, le=300)
     cholesterol: int = Field(ge=100, le=350)
     height: int = Field(ge=120, le=220)
@@ -74,6 +74,15 @@ def risk_details(score: float) -> tuple[str, str]:
 
 def measurement_tone(is_healthy: bool) -> tuple[str, str]:
     return ("green", "Healthy baseline") if is_healthy else ("amber", "Worth monitoring")
+
+def estimate_heart_rate(profile: ProfileInput, bmi: float) -> int:
+    """Illustrative resting heart rate. A demo rule of thumb, not a measurement or clinical formula."""
+    rate = 72.0
+    rate -= 2 * (profile.exerciseDays - 3)
+    rate += 7 if profile.smoker == "Smoker" else 0
+    rate += 0.5 * max(0, bmi - 25)
+    rate += 0.1 * max(0, profile.systolic - 120)
+    return round(min(100, max(55, rate)))
 
 def build_comparisons(
     profile: ProfileInput,
@@ -157,6 +166,9 @@ def build_comparisons(
             "bins": bins,
         })
 
+    for comparison in comparisons:
+        comparison["chartImage"] = comparison_chart(comparison)
+
     return {"ageLabel": age_label, "ageNote": age_note, "metrics": comparisons}
 
 def build_results(profile: ProfileInput) -> dict[str, Any]:
@@ -187,7 +199,7 @@ def build_results(profile: ProfileInput) -> dict[str, Any]:
             "glucose": {"value": str(profile.glucose), "unit": "mg/dL", "note": glucose_note, "tone": glucose_tone, "icon": "◈"},
         },
         "risk": {"score": current_risk, "label": label, "tone": tone, "meterWidth": f"{current_risk}%", "confidence": "Not validated", "explanation": f"Your digital twin currently shows a {label.lower()} profile based on the signals you have shared."},
-        "twin": {"heartRate": 72, "balance": round(max(0, 100 - current_risk), 1), "signalQuality": "Demo", "updatedAt": datetime.now().strftime("%H:%M:%S")},
+        "twin": {"heartRate": estimate_heart_rate(profile, bmi), "balance": round(max(0, 100 - current_risk), 1), "signalQuality": "Demo", "updatedAt": datetime.now().strftime("%H:%M:%S")},
         "comparisons": build_comparisons(profile, bmi, REFERENCE_COHORT),
         "recommendations": recommendations,
     }

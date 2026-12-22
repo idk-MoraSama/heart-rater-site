@@ -1,65 +1,35 @@
-import gzip
-import json
-import math
+"""Inference helpers for the scikit-learn mortality classifier."""
+from __future__ import annotations
+
 from pathlib import Path
+from typing import Any
 
+import joblib
 import pandas as pd
-from pandas import DataFrame
 
-with gzip.open(Path(__file__).with_name("death_risk_model.json.gz"), "rt", encoding="utf-8") as model_file:
-    model = json.load(model_file)
+MODEL_PATH = Path(__file__).with_name("death_risk_model_sklearn.joblib")
+FEATURES = [
+    "age", "gender", "glucose", "cholesterol", "height", "weight",
+    "systolic", "diastolic", "exercise_days", "smoker", "bmi",
+    "pulse_pressure",
+]
 
-FEATURES = model["feature_names"]
-CATEGORICAL_FEATURES = {
-    feature: categories
-    for feature, categories in zip(
-        model["portable_inference"]["categorical_features"],
-        model["portable_inference"]["categorical_values"],
+if not MODEL_PATH.is_file():
+    raise FileNotFoundError(
+        f"Scikit-learn model not found at {MODEL_PATH}. "
+        "Run `python -m model.train_model` from the project root."
     )
-}
+
+model = joblib.load(MODEL_PATH)
 
 
-def _tree_leaf(tree: dict, values: list[float]) -> float:
-    node = tree
-    while "leaf_value" not in node:
-        value = values[node["split_feature"]]
-        if math.isnan(value):
-            go_left = node["default_left"]
-        elif node["decision_type"] == "<=":
-            go_left = value <= float(node["threshold"])
-        elif node["decision_type"] == "==":
-            categories = (int(category) for category in node["threshold"].split("||"))
-            go_left = int(value) in categories
-        else:
-            raise ValueError(f"Unsupported model split: {node['decision_type']}")
-        node = node["left_child"] if go_left else node["right_child"]
-    return float(node["leaf_value"])
+def predict_risks(data: pd.DataFrame) -> list[float]:
+    missing = [feature for feature in FEATURES if feature not in data.columns]
+    if missing:
+        raise ValueError(f"Missing model features: {missing}")
+    probabilities = model.predict_proba(data.loc[:, FEATURES])[:, 1]
+    return [float(value) for value in probabilities]
 
 
-def _predict_row(row: dict) -> float:
-    values = []
-    for feature in FEATURES:
-        value = row[feature]
-        if feature in CATEGORICAL_FEATURES:
-            categories = CATEGORICAL_FEATURES[feature]
-            value = categories.index(value) if value in categories else -1
-        values.append(float(value) if value is not None else math.nan)
-
-    raw_score = sum(
-        _tree_leaf(tree["tree_structure"], values)
-        for tree in model["tree_info"]
-    )
-    sigmoid = float(model["portable_inference"]["sigmoid"])
-    scaled_score = raw_score * sigmoid
-    if scaled_score >= 0:
-        return 1.0 / (1.0 + math.exp(-scaled_score))
-    exp_score = math.exp(scaled_score)
-    return exp_score / (1.0 + exp_score)
-
-def predict_risks(data: DataFrame) -> list[float]:
-    rows = data.loc[:, FEATURES].to_dict(orient="records")
-    return [_predict_row(row) for row in rows]
-
-
-def predict_risk(data: dict) -> float:
+def predict_risk(data: dict[str, Any]) -> float:
     return predict_risks(pd.DataFrame([data]))[0]
